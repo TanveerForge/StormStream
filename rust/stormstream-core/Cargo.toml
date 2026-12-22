@@ -10,6 +10,10 @@ description = "Rust runtime, HTML handle engine, parsers, crypto, and policy cor
 name = "stormstream_core"
 crate-type = ["cdylib", "rlib"]
 
+[features]
+default = []
+android-bindgen = ["rquickjs/bindgen"]
+
 [dependencies]
 rquickjs = { version = "0.9", features = ["loader", "array-buffer"] }
 scraper = "0.22"
