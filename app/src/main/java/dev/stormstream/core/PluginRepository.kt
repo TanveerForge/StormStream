@@ -146,7 +146,7 @@ class PluginRepository(private val context: Context) {
             }
             val arr = out.value as? JsonArray
             if (arr != null) {
-                batches += arr
+                batches.add(arr)
                 for (el in arr) {
                     val u = (el as? JsonObject)?.get("url")?.jsonPrimitive?.content ?: continue
                     urlToPlugin.putIfAbsent(u, p.manifest.id)
