@@ -68,11 +68,10 @@ jobs:
 
       - name: Cross-compile stormstream-core for Android (arm64-v8a + x86_64)
         working-directory: StormStream/rust/stormstream-core
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
         run: |
-          echo "Using NDK: $ANDROID_NDK_HOME"
-          cargo ndk \
+          NDK_PATH="${ANDROID_NDK_ROOT:-${ANDROID_NDK_LATEST_HOME:-}}"
+          echo "Using NDK: $NDK_PATH"
+          ANDROID_NDK_HOME="$NDK_PATH" cargo ndk \
             -t arm64-v8a \
             -t x86_64 \
             -o ../../app/src/main/jniLibs \
