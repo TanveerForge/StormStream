@@ -1,87 +1,59 @@
-# StormStream
+# StormStream (Android)
 
-A lightweight, zero-dependency streaming plugin hub built on top of [`StreamPluginEngine`](https://github.com/TanveerForge/StreamPluginEngine).
+A **Kotlin + Jetpack Compose** Android streaming test app with a **Rust (`stormstream-core`)** runtime core and embedded **QuickJS** engine — built to test all [`StreamPluginEngine`](https://github.com/TanveerForge/StreamPluginEngine) capabilities directly on-device (`home`, `search`, `getDetails`, `getEpisodes`, `sources`, `test`, settings, repos/collections, traces, and playback).
 
-StormStream discovers local sandboxed plugins from `./plugins`, runs them concurrently with deduplication and ranking, renders manifest-driven settings (including `mirrors`, numeric bounds, groups, and `visibleWhen` conditionals), validates remote registry feeds and collections, and persists plugin settings atomically via `FileStoreBackend`.
+*(The earlier Node.js web prototype is preserved on the `web-prototype` branch.)*
 
-## Features
+## Architecture
 
-- **Discover & Sources** — search or browse streams across all installed plugins at once with per-plugin filter chips, live deduplication stats, quality/format/HDR badges, URL copy, and JSON inspection.
-- **Plugins** — inspect discovered plugins, API version, declared capabilities, allowed domains, discovery problems, and run one-click health checks with optional trace output.
-- **Settings** — auto-generated forms from each plugin's `manifest.json` supporting `boolean`, `string`, `number` (with `min`/`max`/`step`), `select`, `mirror`, `group`, `placeholder`, and `visibleWhen`, persisted atomically under `./data/store`.
-- **Repositories** — inspect remote `registry.json` feeds or paste `stream-plugin-engine-collection` / feed JSON for offline validation with SSRF checks.
-- **Offline-ready UI** — dark streaming interface using pure HTML/CSS/JS with zero external CDN dependencies and safe DOM rendering.
+| Layer | Technology | Responsibilities |
+| --- | --- | --- |
+| **UI & App** | Kotlin + Jetpack Compose + Material 3 + Media3 ExoPlayer | **Home** (hero + carousels + Continue Watching), **Search** (cross-plugin filter chips + dedup stats), **Details** (metadata, episodes, source picker, external player), **Player** (HLS/DASH/MP4, custom `headers` via `OkHttpDataSource`, subtitles, speed, resume), **Plugins & Tester Lab** (capability runner, trace/log viewer, `visibleWhen` settings, repo/collection validator) |
+| **Network Transport** | OkHttp (Kotlin) | Uses Android system TLS, VPN, proxy, and DNS while enforcing Rust SSRF/IP/domain policy on **every DNS lookup and every redirect hop** |
+| **Core Runtime** | Rust (`rust/stormstream-core`) | Embedded **QuickJS** (`rquickjs`), zero-copy **HTML5 handle slab** (`scraper` / `html5ever`), HLS/DASH/SRT→VTT parsers (`quick-xml`), native **crypto** (SHA-256, HMAC-SHA-256, PBKDF2, AES-CBC/CTR, Base64), SSRF/IP/domain policy, manifest/registry/collection validation, quota-enforced store, result normalization/dedup/ranking, compat adapters, and execution traces |
+| **Bridge** | Plain JNI + JSON batch boundary | HTML handles remain inside Rust; compact JSON payloads cross JNI once per call (`arm64-v8a` + `x86_64`) |
 
-## Project Structure
+## Project Layout
 
 ```
 StormStream/
-├── server.mjs               # HTTP API + static server (0.0.0.0:4173)
-├── src/
-│   └── engine.mjs           # Dynamic loader for StreamPluginEngine
-├── public/
-│   ├── index.html           # 4-tab UI shell
-│   ├── styles.css           # Dark theme styling
-│   └── app.js               # Client state, rendering, API calls
-├── plugins/
-│   ├── demo-cinema/         # Single-file offline API v2 demo plugin
-│   └── demo-docs/           # Multi-file offline API v2 demo plugin
-├── tests/
-│   └── server.test.mjs      # Integration tests (node:test)
+├── app/
+│   ├── build.gradle.kts
+│   └── src/main/
+│       ├── assets/plugins/          # Bundled offline apiVersion 2 demo plugins (demo.cinema, demo.docs)
+│       └── java/dev/stormstream/
+│           ├── MainActivity.kt      # Compose navigation shell
+│           ├── core/                # StormStreamNative (JNI), HttpBridge (OkHttp), Models, PluginRepository
+│           └── ui/                  # Theme, MainViewModel, Home/Search/Details/Player/PluginsLab screens
+├── rust/stormstream-core/
+│   ├── Cargo.toml
+│   ├── src/                         # sandbox, html, media, crypto, policy, manifest, registry, store, results, trace, jni_bridge
+│   └── tests/conformance.rs         # Runs all 9 StreamPluginEngine JSON conformance suites + QuickJS plugin tests
 └── .github/workflows/
-    └── ci.yml               # Node 20/22/24 CI workflow
+    └── android.yml                  # Rust tests + cargo-ndk (.so) + Gradle assembleDebug → StormStream-debug.apk
 ```
 
-## Quick Start
+## Download Test APK
 
-### Prerequisites
+Every push to `main` builds **`StormStream-debug.apk`** (`arm64-v8a` + `x86_64`) in GitHub Actions and uploads it under **Actions → Android Build → Artifacts → `StormStream-debug-apk`**.
 
-- Node.js `>= 20.19.0`
-- A built copy of `StreamPluginEngine` (either as a sibling folder `../StreamPluginEngine`, installed as `stream-plugin-engine`, or pointed to via `SPE_ENGINE_PATH`).
-
-```bash
-# Build StreamPluginEngine alongside StormStream
-git clone -b perf/faster-engine https://github.com/TanveerForge/StreamPluginEngine.git
-cd StreamPluginEngine && npm ci && npm run build && cd ..
-
-# Run StormStream
-cd StormStream
-npm start
-```
-
-Open `http://localhost:4173` in your browser.
-
-### Environment Variables
-
-| Variable | Default | Description |
-| --- | --- | --- |
-| `PORT` | `4173` | Listening port |
-| `HOST` | `0.0.0.0` | Bind interface |
-| `SPE_ENGINE_PATH` | `../StreamPluginEngine/dist/src/index.js` | Path to built `StreamPluginEngine` ESM entrypoint |
-| `STORMSTREAM_PLUGINS_DIR` | `./plugins` | Directory scanned for plugins |
-| `STORMSTREAM_DATA_DIR` | `./data` | Storage root for `FileStoreBackend` |
-
-## API Endpoints
-
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `GET` | `/api/health` | Server health, loaded plugin count, engine metadata |
-| `GET` | `/api/plugins` | Discovered plugins, manifest settings, values, and problems |
-| `POST` | `/api/plugins/reload` | Re-scan `./plugins` and rebuild the coordinator |
-| `POST` | `/api/collect` | Run `sources`, `search`, `home`, `getEpisodes`, or `getDetails` across plugins with dedup & ranking |
-| `POST` | `/api/plugins/:id/run` | Invoke a single plugin capability (optionally with `trace: true`) |
-| `GET` | `/api/plugins/:id/settings` | Read current & visible settings for a plugin |
-| `POST` | `/api/plugins/:id/settings` | Validate bounds & persist settings atomically |
-| `POST` | `/api/registry/inspect` | Validate a remote feed URL (SSRF-checked) or offline JSON payload |
-
-## Running Tests
+## Local Build
 
 ```bash
-npm test
+# 1. Run Rust conformance tests (with StreamPluginEngine checked out alongside StormStream)
+cd rust/stormstream-core
+cargo test
+
+# 2. Cross-compile Rust library for Android
+cargo ndk -t arm64-v8a -t x86_64 -o ../../app/src/main/jniLibs build --release
+
+# 3. Build Android APK
+cd ../..
+gradle assembleDebug
 ```
 
 ## Scope & License
 
-StormStream uses offline sample plugins and intentionally excludes DRM bypass, anti-bot/CAPTCHA evasion, browser automation, and site-specific scrapers.
+StormStream bundles offline sample plugins and intentionally excludes DRM bypass, anti-bot/CAPTCHA evasion, challenge browsers, and site-specific scrapers.
 
 MIT © 2026 TanveerForge / StormStream contributors

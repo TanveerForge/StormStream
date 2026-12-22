@@ -1,4 +1,25 @@
-node_modules/
-data/
-*.log
+# Rust / Cargo
+rust/stormstream-core/target/
+*.so
+*.dylib
+*.dll
+
+# Android / Gradle
+.gradle/
+build/
+app/build/
+app/src/main/jniLibs/
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+*.keystore
+*.jks
+*.apk
+*.aab
+
+# Misc
 .DS_Store
+*.log
