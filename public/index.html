@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>StormStream — Plugin Hub</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <svg class="logo" viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+            <defs>
+              <linearGradient id="ssGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#38bdf8" />
+                <stop offset="100%" stop-color="#6366f1" />
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="32" height="32" rx="9" fill="url(#ssGrad)" />
+            <path d="M14 11l11 7-11 7V11z" fill="#0b0e14" />
+          </svg>
+          <div>
+            <h1>StormStream</h1>
+            <p class="subtitle" id="engineMeta">Connecting to StreamPluginEngine…</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span class="status-pill" id="healthBadge">Checking…</span>
+          <button class="btn btn-ghost" id="reloadBtn" type="button">Reload Plugins</button>
+        </div>
+      </header>
+
+      <nav class="tabs" role="tablist" aria-label="Main navigation">
+        <button class="tab active" data-tab="discover" role="tab" aria-selected="true" type="button">Discover</button>
+        <button class="tab" data-tab="plugins" role="tab" aria-selected="false" type="button">Plugins</button>
+        <button class="tab" data-tab="settings" role="tab" aria-selected="false" type="button">Settings</button>
+        <button class="tab" data-tab="repositories" role="tab" aria-selected="false" type="button">Repositories</button>
+      </nav>
+
+      <main>
+        <!-- Discover / Sources -->
+        <section class="panel active" id="panel-discover">
+          <form class="search-bar" id="searchForm">
+            <input
+              id="queryInput"
+              type="search"
+              placeholder="Search titles or leave empty to browse all sources…"
+              autocomplete="off"
+            />
+            <select id="operationSelect" aria-label="Capability">
+              <option value="sources">sources</option>
+              <option value="search">search</option>
+              <option value="home">home</option>
+              <option value="getEpisodes">getEpisodes</option>
+              <option value="getDetails">getDetails</option>
+            </select>
+            <button class="btn btn-primary" type="submit">Run</button>
+          </form>
+
+          <div class="filter-row" id="pluginChips"></div>
+
+          <div class="stats-bar" id="collectStats" hidden></div>
+          <div class="grid" id="resultsGrid"></div>
+          <div class="empty-state" id="resultsEmpty" hidden>
+            No matching results. Try clearing your search filter or enabling more plugins.
+          </div>
+        </section>
+
+        <!-- Plugins -->
+        <section class="panel" id="panel-plugins">
+          <div class="section-head">
+            <div>
+              <h2>Installed Plugins</h2>
+              <p class="muted">Sandboxed QuickJS/Wasm modules discovered from <code>./plugins</code>.</p>
+            </div>
+          </div>
+          <div class="grid" id="pluginsGrid"></div>
+          <div id="problemsWrap" hidden>
+            <h3 class="problems-title">Discovery Problems</h3>
+            <div class="stack" id="problemsList"></div>
+          </div>
+        </section>
+
+        <!-- Settings -->
+        <section class="panel" id="panel-settings">
+          <div class="section-head">
+            <div>
+              <h2>Plugin Settings</h2>
+              <p class="muted">
+                Auto-generated from each plugin's manifest. Numeric bounds, mirrors, and conditional
+                <code>visibleWhen</code> fields are validated server-side and saved atomically.
+              </p>
+            </div>
+          </div>
+          <div class="filter-row" id="settingsPluginTabs"></div>
+          <div id="settingsFormWrap"></div>
+        </section>
+
+        <!-- Repositories -->
+        <section class="panel" id="panel-repositories">
+          <div class="section-head">
+            <div>
+              <h2>Registry & Collections</h2>
+              <p class="muted">
+                Inspect a remote <code>registry.json</code> / <code>collection.json</code> URL (SSRF-checked)
+                or paste JSON below to validate offline.
+              </p>
+            </div>
+          </div>
+          <form class="card repo-form" id="registryForm">
+            <label class="field">
+              <span>Feed or Collection URL</span>
+              <input id="repoUrlInput" type="url" placeholder="https://example.com/registry.json" />
+            </label>
+            <label class="field">
+              <span>Or paste JSON manifest (offline validation)</span>
+              <textarea
+                id="repoJsonInput"
+                rows="6"
+                placeholder='{"format":"stream-plugin-engine-collection","version":1,"name":"My Hub","repositories":["https://example.com/registry.json"]}'
+              ></textarea>
+            </label>
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit">Validate</button>
+              <button class="btn btn-ghost" id="fillSampleCollectionBtn" type="button">Load Sample Collection</button>
+            </div>
+          </form>
+          <div id="registryResult"></div>
+        </section>
+      </main>
+    </div>
+
+    <div class="modal-backdrop" id="inspectModal" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-head">
+          <h3 id="modalTitle">Source Details</h3>
+          <button class="btn btn-ghost" id="modalCloseBtn" type="button">Close</button>
+        </div>
+        <pre class="code-box" id="modalBody"></pre>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" hidden></div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

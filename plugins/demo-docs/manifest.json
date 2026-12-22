@@ -1,0 +1,19 @@
+{
+  "id": "demo.docs",
+  "name": "Demo Docs (Multi-File)",
+  "version": "1.0.0",
+  "author": "StormStream",
+  "description": "Modular multi-file plugin demonstrating relative imports, fan-out, and URL deduplication.",
+  "entry": "plugin.js",
+  "apiVersion": 2,
+  "domains": ["cdn.demo-cinema.example", "docs.example.net"],
+  "settings": [
+    {
+      "key": "includeArchives",
+      "type": "boolean",
+      "default": true,
+      "label": "Include Archive Streams",
+      "group": "Catalog"
+    }
+  ]
+}

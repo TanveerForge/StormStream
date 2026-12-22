@@ -1,0 +1,51 @@
+{
+  "id": "demo.cinema",
+  "name": "Demo Cinema",
+  "version": "1.0.0",
+  "author": "StormStream",
+  "description": "Offline apiVersion 2 sample plugin using zero-copy HTML handles, mirrors, and conditional settings.",
+  "entry": "plugin.js",
+  "apiVersion": 2,
+  "domains": ["cdn.demo-cinema.example", "mirror.demo-cinema.net"],
+  "mirrors": ["cdn.demo-cinema.example", "mirror.demo-cinema.net"],
+  "settings": [
+    {
+      "key": "mirrorHost",
+      "type": "mirror",
+      "default": "cdn.demo-cinema.example",
+      "label": "Active Mirror",
+      "description": "Base host selected from the manifest's declared mirrors.",
+      "group": "Network"
+    },
+    {
+      "key": "preferredQuality",
+      "type": "select",
+      "options": ["auto", "4K", "1080p", "720p"],
+      "default": "auto",
+      "label": "Preferred Quality",
+      "description": "Overrides stream quality labels or keeps source defaults.",
+      "group": "Playback"
+    },
+    {
+      "key": "includeLive",
+      "type": "boolean",
+      "default": true,
+      "label": "Include Live Channels",
+      "description": "Include live HLS demo channels in source results.",
+      "group": "Playback"
+    },
+    {
+      "key": "maxResults",
+      "type": "number",
+      "default": 6,
+      "min": 1,
+      "max": 10,
+      "step": 1,
+      "placeholder": "6",
+      "label": "Max Results",
+      "description": "Cap how many catalog items Demo Cinema returns (1–10).",
+      "group": "Advanced",
+      "visibleWhen": { "key": "includeLive", "equals": true }
+    }
+  ]
+}
